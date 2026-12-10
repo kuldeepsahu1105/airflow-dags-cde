@@ -19,7 +19,7 @@ from cloudera.cdp.airflow.operators.cde_operator import CDEJobRunOperator
 DAG_ID = "callcenter_sync_prod_v1"
 
 AWS_CONN_ID = "aws_glue"
-AWS_REGION = "us-west-1"
+AWS_REGION = "us-east-2"
 
 CDE_CONN_ID = "awc-cde"
 CDE_JOB_NAME = "CallcenterInteractionSummary"
@@ -29,7 +29,7 @@ SOURCE_TABLE = "callcenter_interaction"
 SUMMARY_TABLE = "callcenter_interaction_summary"
 
 SOURCE_S3_LOCATION = (
-    "s3://ccf-psecoe-ccf-artifacts/"
+    "s3://coedemoga-ccf-artifacts/"
     "s3_flow_data/CCL/callcenter/"
 )
 
