@@ -355,9 +355,13 @@ with DAG(
         cde_conn_id=CDE_CONN_ID,
         compute_id="coedemoga-cde-cde-compute",
         overrides={
-            "variables": {
-                "interaction_date": "{{ ti.xcom_pull(task_ids='select_missing_date') }}"
-            }
+            "args": [
+                "{{ ti.xcom_pull(task_ids='select_missing_date') }}",
+                "--glue-database", GLUE_DATABASE,
+                "--source-table", SOURCE_TABLE,
+                "--summary-table", SUMMARY_TABLE,
+                "--aws-region", AWS_REGION,
+            ]
         },
         wait=True,
     )
