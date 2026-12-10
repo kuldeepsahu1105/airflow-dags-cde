@@ -1,6 +1,4 @@
-
 import logging
-import os
 from urllib.parse import urlparse
 
 import pendulum
@@ -10,16 +8,11 @@ from airflow.exceptions import AirflowException
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.standard.operators.python import ShortCircuitOperator
 
-from cloudera.cdp.airflow.operators.cde_operator import CDEJobRunOperator
+# Operator from the cloudera-airflow-provider-awc package (pre-installed in
+# the Cloudera Workflow Orchestrator image). It pairs with the
+# "CDE Job Management API (Cloudera AWC)" connection type.
+from cloudera.awc.airflow.operators.cde import CdeTriggerRunOperator
 
-class WritableCwdCDEJobRunOperator(CDEJobRunOperator):
-    """Run from a writable directory so the CDE token cache can be created."""
-
-    def execute(self, context):
-        work_dir = "/tmp/cde_work"
-        os.makedirs(work_dir, exist_ok=True)
-        os.chdir(work_dir)
-        return super().execute(context)
 
 # ---------------------------------------------------------
 # Configuration
@@ -30,6 +23,8 @@ DAG_ID = "callcenter_sync_prod_v1"
 AWS_CONN_ID = "aws_glue"
 AWS_REGION = "us-east-2"
 
+# Airflow connection of type "CDE Job Management API (Cloudera AWC)".
+# Ideally created with the Anywhere Cloud Connections wizard.
 CDE_CONN_ID = "awc-cde"
 CDE_JOB_NAME = "CallcenterInteractionSummary"
 
@@ -354,15 +349,26 @@ with DAG(
         python_callable=discover_missing_date,
     )
 
-    run_spark = WritableCwdCDEJobRunOperator(
+    run_spark = CdeTriggerRunOperator(
         task_id="run_callcenter_summary",
         job_name=CDE_JOB_NAME,
-        connection_id=CDE_CONN_ID, 
-        variables={
-            "interaction_date": (
-                "{{ ti.xcom_pull(task_ids='select_missing_date') }}"
-            )
-        },
+        cde_conn_id=CDE_CONN_ID,
+        # Optional: pin a compute cluster. If omitted, the connection's
+        # compute_id extra or the job's default compute cluster is used.
+        # compute_id="your-compute-cluster-id",
+        #
+        # TODO: pass the selected date to the job. The old `variables`
+        # argument does not exist on this operator. `overrides` is templated,
+        # so the XCom value can be rendered into it, but the exact key your
+        # CDE job expects must be confirmed. Example shape only (UNVERIFIED):
+        # overrides={
+        #     "conf": {
+        #         "spark.callcenter.interaction_date": (
+        #             "{{ ti.xcom_pull(task_ids='select_missing_date') }}"
+        #         )
+        #     }
+        # },
+        wait=True,
     )
 
     select_missing_date >> run_spark
