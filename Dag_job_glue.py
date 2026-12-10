@@ -353,21 +353,12 @@ with DAG(
         task_id="run_callcenter_summary",
         job_name=CDE_JOB_NAME,
         cde_conn_id=CDE_CONN_ID,
-        # Optional: pin a compute cluster. If omitted, the connection's
-        # compute_id extra or the job's default compute cluster is used.
-        # compute_id="your-compute-cluster-id",
-        #
-        # TODO: pass the selected date to the job. The old `variables`
-        # argument does not exist on this operator. `overrides` is templated,
-        # so the XCom value can be rendered into it, but the exact key your
-        # CDE job expects must be confirmed. Example shape only (UNVERIFIED):
-        # overrides={
-        #     "conf": {
-        #         "spark.callcenter.interaction_date": (
-        #             "{{ ti.xcom_pull(task_ids='select_missing_date') }}"
-        #         )
-        #     }
-        # },
+        compute_id="coedemoga-cde-cde-compute",
+        overrides={
+            "variables": {
+                "interaction_date": "{{ ti.xcom_pull(task_ids='select_missing_date') }}"
+            }
+        },
         wait=True,
     )
 
