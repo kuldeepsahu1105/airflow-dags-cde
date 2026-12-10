@@ -36,6 +36,7 @@ SOURCE_S3_LOCATION = (
     "s3://coedemoga-ccf-artifacts/"
     "s3_flow_data/CCL/callcenter/"
 )
+SOURCE_BUCKET = urlparse(SOURCE_S3_LOCATION).netloc
 
 # Source Parquet column and summary Glue partition key
 SOURCE_DATE_COLUMN = "InteractionDate"
@@ -361,6 +362,7 @@ with DAG(
                 "--source-table", SOURCE_TABLE,
                 "--summary-table", SUMMARY_TABLE,
                 "--aws-region", AWS_REGION,
+                "--credentials-bucket", SOURCE_BUCKET,
             ]
         },
         wait=True,
