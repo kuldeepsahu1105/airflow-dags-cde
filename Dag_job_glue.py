@@ -1,5 +1,6 @@
 
 import logging
+import os
 from urllib.parse import urlparse
 
 import pendulum
@@ -11,6 +12,14 @@ from airflow.providers.standard.operators.python import ShortCircuitOperator
 
 from cloudera.cdp.airflow.operators.cde_operator import CDEJobRunOperator
 
+class WritableCwdCDEJobRunOperator(CDEJobRunOperator):
+    """Run from a writable directory so the CDE token cache can be created."""
+
+    def execute(self, context):
+        work_dir = "/tmp/cde_work"
+        os.makedirs(work_dir, exist_ok=True)
+        os.chdir(work_dir)
+        return super().execute(context)
 
 # ---------------------------------------------------------
 # Configuration
@@ -345,7 +354,7 @@ with DAG(
         python_callable=discover_missing_date,
     )
 
-    run_spark = CDEJobRunOperator(
+    run_spark = WritableCwdCDEJobRunOperator(
         task_id="run_callcenter_summary",
         job_name=CDE_JOB_NAME,
         connection_id=CDE_CONN_ID, 
